@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tebak-Tebakan Manga 100 Level</title>
+<meta name="claude:search" content="Game tebak-tebakan bahasa Indonesia 100 level bergaya manga hitam putih. Susun huruf untuk menjawab teka-teki, pakai petunjuk, kumpulkan koin, dan buka level berikutnya.">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fff;--ink:#111;--red:#e5243b;--tone:#0002;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#17161c;--ink:#f4f2ee;--tone:#fff2;color-scheme:dark}}
+:root[data-theme=dark]{--paper:#17161c;--ink:#f4f2ee;--tone:#fff2;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(var(--tone) 1.3px,transparent 1.5px) 0 0/9px 9px var(--paper);color:var(--ink);font:500 16px 'M PLUS Rounded 1c',sans-serif}
+main{max-width:460px;margin:auto;padding:14px}
+h1,.sfx,.big{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:1px}
+h1{font-size:2.2rem;margin:0;text-align:center;transform:rotate(-2deg);text-shadow:3px 3px 0 var(--red)}
+.panel{background:var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:12px;margin:14px 0}
+.bar{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.hero{display:flex;gap:10px;align-items:flex-start}
+svg{flex:none;width:92px;stroke:var(--ink);stroke-width:3;fill:none;stroke-linecap:round}
+.bubble{position:relative;border:3px solid var(--ink);border-radius:22px;padding:12px;min-height:110px;flex:1;background:var(--paper);font-weight:800;font-size:1.05rem}
+.bubble:before{content:"";position:absolute;left:-11px;top:34px;width:16px;height:16px;background:var(--paper);border:solid var(--ink);border-width:0 0 3px 3px;transform:rotate(45deg)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:12px 0}
+.word{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:0 7px}
+button{font:800 1.1rem 'M PLUS Rounded 1c',sans-serif;color:var(--ink);background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;padding:8px 14px}
+button:active{transform:translate(3px,3px);box-shadow:none}
+button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.slot,.tile{width:36px;height:42px;padding:0}
+.slot{box-shadow:none;border-width:0 0 4px}
+.slot.lock{color:var(--red)}
+.used{visibility:hidden}
+.primary{background:var(--red);color:#fff}
+.sfx{position:fixed;inset:0;display:none;place-content:center;text-align:center;padding:20px;z-index:5;background:repeating-conic-gradient(var(--paper) 0 4deg,var(--tone) 4deg 6deg),var(--paper)}
+.sfx.on{display:grid}
+.box{background:var(--paper);border:4px solid var(--ink);box-shadow:7px 7px 0 var(--red);padding:18px;animation:pop .25s}
+.big{font-size:3.2rem;margin:0}
+@keyframes pop{from{transform:scale(.3) rotate(-10deg)}}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.shake{animation:shake .15s 3}
+#map{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:60vh;overflow:auto;padding:4px;width:min(320px,80vw)}
+#map button{padding:8px 0;font-size:.95rem}
+#map button:disabled{opacity:.3}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>TEBAK-TEBAKAN!</h1>
+<div class="panel bar"><button id="menu">Level <span id="lv"></span></button><span id="hp" aria-label="nyawa"></span><span>🪙 <span id="coin"></span></span></div>
+<div class="panel hero">
+<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M14 52C12 0 90 0 87 52C92 90 65 104 50 104S8 90 14 52Z"/><path d="M14 52L12 30L28 6L35 25L50 3L55 27L80 8L76 30L92 35L87 52L68 27L60 40L48 25L35 44L30 30Z" fill="var(--ink)"/><path id="face"/></svg>
+<div class="bubble" id="q" aria-live="polite"></div>
+</div>
+<div class="row" id="slots"></div>
+<div class="row" id="tiles"></div>
+<div class="row"><button id="hint">💡 Petunjuk (10)</button><button id="clear">Hapus</button></div>
+</main>
+<div class="sfx" id="pop"><div class="box" id="box"></div></div>
+<script>
+const DATA=`Punya leher tapi tidak punya kepala?|BOTOL
+Punya banyak gigi tapi tidak bisa menggigit?|SISIR
+Makin banyak diambil, makin besar?|LUBANG
+Punya mata satu tapi tidak bisa melihat?|JARUM
+Punya jarum tapi tidak pernah menjahit?|JAM
+Makin mengeringkan, makin basah?|HANDUK
+Selalu mengikutimu tapi tidak bisa dipegang?|BAYANGAN
+Bisa menyahut tanpa punya mulut?|GEMA
+Mekar saat hujan, kuncup saat disimpan?|PAYUNG
+Makin lama menyala, makin pendek?|LILIN
+Punya empat kaki tapi tidak bisa berjalan?|MEJA
+Punya lidah, selalu berpasangan, tapi tidak bisa bicara?|SEPATU
+Harus dipecahkan dulu baru bisa dimasak?|TELUR
+Milikmu, tapi lebih sering dipakai orang lain?|NAMA
+Selalu naik dan tidak pernah turun?|UMUR
+Membubung ke langit, tanda ada api?|ASAP
+Datang keroyokan dari langit, bikin jemuran basah?|HUJAN
+Giginya bergerigi, tugasnya membuka pintu?|KUNCI
+Punya banyak lembar dan punggung, tapi bukan pohon?|BUKU
+Meniru semua gerakanmu tanpa suara?|CERMIN
+Air yang kedinginan sampai jadi keras?|ES
+Teman kepala saat tidur?|BANTAL
+Rambutnya banyak, kerjanya di lantai?|SAPU
+Makin sering diraut, makin pendek?|PENSIL
+Rela habis demi menghilangkan kesalahanmu?|PENGHAPUS
+Punya banyak tanggal, diganti setahun sekali?|KALENDER
+Punya kota dan jalan, tapi tidak ada orangnya?|PETA
+Tidak terlihat, tapi bisa menggoyang pohon?|ANGIN
+Kapas raksasa yang melayang di langit?|AWAN
+Kadang sabit, kadang bulat, muncul malam hari?|BULAN
+Terbit di timur, tenggelam di barat?|MATAHARI
+Berkelip kecil di langit malam?|BINTANG
+Jembatan warna-warni setelah hujan?|PELANGI
+Kilatnya duluan, suaranya menyusul?|PETIR
+Butiran bening di daun saat pagi?|EMBUN
+Kalau diberi makan hidup, diberi minum mati?|API
+Dipotong tidak pernah putus?|AIR
+Putih, asin, datang dari laut?|GARAM
+Putih, manis, disukai semut?|GULA
+Kecil, merah, bikin mulut kepedasan?|CABAI
+Diiris malah kamu yang menangis?|BAWANG
+Bermahkota tapi bukan raja, kulitnya bersisik?|NANAS
+Kulitnya berduri, baunya menyengat, rajanya buah?|DURIAN
+Buahnya bersisir-sisir, pohonnya punya jantung?|PISANG
+Ada airnya di dalam, tumbuhnya tinggi di pohon?|KELAPA
+Luarnya hijau, dalamnya merah, bijinya hitam?|SEMANGKA
+Kulitnya mirip kulit ular?|SALAK
+Punya rambut dan gigi berderet, enak dibakar?|JAGUNG
+Jumlah isinya bisa ditebak dari pantatnya?|MANGGIS
+Merah bulat, sering dikira sayur padahal buah?|TOMAT
+Alarm hidup yang berkokok tiap pagi?|AYAM
+Lehernya paling panjang di antara hewan darat?|JERAPAH
+Badannya besar, hidungnya panjang?|GAJAH
+Jalannya pelan, berlendir, membawa rumah?|SIPUT
+Bercangkang keras, kepalanya bisa sembunyi?|KURA KURA
+Berkaki delapan, pandai membuat jaring?|LABA LABA
+Ekornya putus tapi bisa tumbuh lagi?|CICAK
+Ahli ganti warna untuk menyamar?|BUNGLON
+Mamalia yang terbang malam dan tidur terbalik?|KELELAWAR
+Burung malam bermata besar, kepalanya bisa berputar?|BURUNG HANTU
+Penghasil madu yang bisa menyengat?|LEBAH
+Kecil, rajin, kalau berpapasan seperti salaman?|SEMUT
+Berdenging di telinga, minta donor darah paksa?|NYAMUK
+Dulu ulat, sekarang cantik bersayap?|KUPU KUPU
+Waktu kecil berekor, sudah besar melompat?|KATAK
+Kapal padang pasir yang berpunuk?|UNTA
+Kuda memakai baju garis-garis?|ZEBRA
+Membawa anak di dalam kantong?|KANGURU
+Berlengan delapan dan bisa menyemprot tinta?|GURITA
+Sayur apa yang pintar bernyanyi?|KOLPLAY
+Buah apa yang paling kaya?|SRIKAYA
+Buah apa yang durhaka pada ibunya?|MELON KUNDANG
+Rambut apa yang manis?|RAMBUTAN
+Kera apa yang bikin rambut bersih?|KERAMAS
+Ban apa yang enak dimakan?|BANDENG
+Gula apa yang namanya seperti nama enau?|AREN
+Ayam apa yang paling besar?|AYAM SEMESTA
+Kota apa yang isinya bapak-bapak semua?|PURWODADI
+Bulan apa yang namanya paling pendek?|MEI
+Bulan apa saja yang punya tanggal 28?|SEMUA
+Apa yang ada di akhir abad dan awal Desember?|HURUF D
+Selalu ditunggu, tapi begitu tiba namanya berubah?|BESOK
+Hilang begitu kamu menyebut namanya?|SUNYI
+Naik turun tapi tidak pernah pindah tempat?|TANGGA
+Berkaki satu dan bertopi lebar?|JAMUR
+Penuh lubang tapi bisa menyimpan air?|SPONS
+Makin dipukul, makin merdu?|GENDANG
+Dikayuh baru mau jalan?|SEPEDA
+Dibuang saat dipakai, diambil saat selesai?|JANGKAR
+Keliling dunia tapi tetap di pojok amplop?|PERANGKO
+Selalu di depanmu tapi tidak bisa dilihat?|MASA DEPAN
+Punya lima jari tapi tanpa daging dan tulang?|SARUNG TANGAN
+Dipakai di kepala saat naik motor?|HELM
+Bertengger di hidung, berpegangan di telinga?|KACAMATA
+Tebal di awal bulan, kurus di akhir bulan?|DOMPET
+Terbang tinggi tapi kakinya diikat benang?|LAYANGAN
+Giginya saling gigit kalau ditarik ke atas?|RESLETING
+Empuk, tempat badan rebahan semalaman?|KASUR
+Diam di kaki, menemani sebelum pakai sepatu?|KAUS KAKI
+Kotak bergambar yang bisa bicara di ruang keluarga?|TELEVISI`.split('\n').map(s=>s.split('|'));
+const $=id=>document.getElementById(id);
+const faces={think:'M28 58h12M60 58h12M30 66a4 4 0 1 0 8 0M62 66a4 4 0 1 0 8 0M43 86h14',win:'M27 66q7-12 14 0M59 66q7-12 14 0M38 79q12 24 24 0z',lose:'M28 58l12 8-12 8M72 58l-12 8 12 8M38 92q12-14 24 0'};
+let S={lv:0,max:0,coin:50};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('tebakManga')))}catch(e){}
+const save=()=>{try{localStorage.setItem('tebakManga',JSON.stringify(S))}catch(e){}};
+let ans,tiles,picks,hp,busy,ac;
+function beep(f,d=.12){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const btn=(txt,cls,fn)=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=fn;return b};
+function load(i){
+ S.lv=i;save();ans=DATA[i][1].replace(/ /g,'');hp=3;busy=false;
+ const L=[...ans];while(L.length<Math.max(8,ans.length+3))L.push('ABDEGIKLMNOPRSTU'[Math.random()*16|0]);
+ for(let j=L.length-1;j;j--){const k=Math.random()*(j+1)|0;[L[j],L[k]]=[L[k],L[j]]}
+ tiles=L;picks=Array(ans.length).fill(null);
+ $('q').textContent=DATA[i][0];$('face').setAttribute('d',faces.think);draw();
+}
+function draw(){
+ $('lv').textContent=S.lv+1+'/'+DATA.length+' ▾';$('coin').textContent=S.coin;$('hp').textContent='❤️'.repeat(hp)+'🖤'.repeat(3-hp);
+ $('slots').textContent='';$('tiles').textContent='';let n=0;
+ DATA[S.lv][1].split(' ').forEach(w=>{const d=document.createElement('div');d.className='word';
+  [...w].forEach(()=>{const i=n++,p=picks[i];d.append(btn(p?tiles[p.t]:'','slot'+(p&&p.lock?' lock':''),()=>{if(!busy&&picks[i]&&!picks[i].lock){picks[i]=null;draw()}}))});$('slots').append(d)});
+ tiles.forEach((c,t)=>$('tiles').append(btn(c,'tile'+(picks.some(p=>p&&p.t===t)?' used':''),()=>put(t))));
+}
+function put(t){const i=picks.indexOf(null);if(busy||i<0)return;picks[i]={t};beep(500,.05);draw();check()}
+function show(title,text,label,fn){
+ $('box').innerHTML='';const h=document.createElement('p'),p=document.createElement('p');h.className='big';h.textContent=title;p.textContent=text;
+ const b=btn(label,'primary',()=>{$('pop').classList.remove('on');fn()});$('box').append(h,p,b);$('pop').classList.add('on');b.focus();
+}
+function check(){
+ if(picks.includes(null))return;busy=true;
+ if(picks.map(p=>tiles[p.t]).join('')===ans){
+  $('face').setAttribute('d',faces.win);beep(660);setTimeout(()=>beep(990,.25),110);
+  if(S.lv>=S.max){S.coin+=10;S.max=S.lv+1}save();draw();
+  const last=S.lv===DATA.length-1;
+  setTimeout(()=>show(last?'TAMAT!!':'BENAR!! ドーン','Jawabannya: '+DATA[S.lv][1],last?'Main dari awal':'Level berikutnya ▶',()=>load(last?0:S.lv+1)),450);
+ }else{
+  hp--;beep(140,.3);$('face').setAttribute('d',faces.lose);draw();$('slots').classList.add('shake');
+  setTimeout(()=>{$('slots').classList.remove('shake');
+   if(!hp)return show('GAAAN!!','Nyawa habis. Coba lagi, pasti bisa!','Ulangi level',()=>load(S.lv));
+   picks=picks.map(p=>p.lock?p:null);busy=false;$('face').setAttribute('d',faces.think);draw()},600);
+ }
+}
+$('hint').onclick=()=>{
+ if(busy)return;
+ if(S.coin<10)return show('OH TIDAK!','Koin kurang. Kamu dapat 10 koin tiap menyelesaikan level baru.','Oke',()=>{});
+ const i=[...ans].findIndex((c,j)=>!picks[j]||tiles[picks[j].t]!==c);if(i<0)return;
+ const used=t=>picks.some(p=>p&&p.lock&&p.t===t);
+ const t=tiles.findIndex((c,k)=>c===ans[i]&&!used(k));
+ picks=picks.map(p=>p&&p.t===t?null:p);picks[i]={t,lock:true};S.coin-=10;save();draw();check();
+};
+$('clear').onclick=()=>{if(!busy){picks=picks.map(p=>p&&p.lock?p:null);draw()}};
+$('menu').onclick=()=>{
+ show('PILIH LEVEL','','Tutup',()=>{});
+ const m=document.createElement('div');m.id='map';
+ DATA.forEach((_,i)=>{const b=btn(i+1,i<S.max?'primary':'',()=>{$('pop').classList.remove('on');load(i)});b.disabled=i>S.max;m.append(b)});
+ $('box').children[1].replaceWith(m);
+};
+load(Math.min(S.lv,DATA.length-1));
+</script>
+</body>
+</html>
